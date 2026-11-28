@@ -253,8 +253,10 @@ theorem q_sound (r0 s0 x0 : ℕ) (hx : x0 = 4 ^ r0 % 3 ^ (101 + 1))
     (h : chk (3 ^ (101 + 1)) (E2 r0) 51 50 r0 s0 x0 (adv (3 ^ (101 + 1)) 50 4) (3 ^ 50) = true)
     (t : ℕ) (ht : nz t ≤ s0) (h3 : t % 3 ≠ 0) :
     ∃ i, i ≤ 101 ∧ dig i (4 ^ (r0 + 3 ^ 50 * t)) = 2 := by
-  have hy : adv (3 ^ (101 + 1)) 50 4 = 4 ^ 3 ^ 50 % 3 ^ (101 + 1) :=
-    adv_spec _ 50 0 4 (by norm_num)
+  have hy : adv (3 ^ (101 + 1)) 50 4 = 4 ^ 3 ^ 50 % 3 ^ (101 + 1) := by
+    have hy0 := adv_spec (3 ^ (101 + 1)) 50 0 4 (by norm_num)
+    rw [Nat.zero_add] at hy0
+    exact hy0
   rcases chk_sound 101 (E2 r0) 51 50 r0 s0 x0 _ _ rfl rfl hx hy h t ht with
     h' | ⟨j', r', s', m'', hE, _, he⟩
   · exact h'
