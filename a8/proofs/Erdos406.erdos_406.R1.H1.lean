@@ -269,7 +269,7 @@ theorem q_sound (r0 s0 x0 : ℕ) (hx : x0 = 4 ^ r0 % 3 ^ (101 + 1))
     have h2 : (3 : ℕ) ^ 51 = 3 ^ 50 * 3 := by norm_num
     rw [h2, mul_assoc] at h1
     have h4 : t = 3 * m'' := Nat.eq_of_mul_eq_mul_left (by positivity) h1
-    omega
+    exact h3 (by rw [h4]; exact Nat.mul_mod_right 3 m'')
 
 theorem binom2 (q U : ℕ) : ∀ t : ℕ, ∃ Z : ℕ, (1 + q * U) ^ t = 1 + q * (t * U) + q * q * Z := by
   intro t
