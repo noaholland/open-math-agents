@@ -37,7 +37,7 @@ theorem f_inj (m : ℕ) : Function.Injective (f m) := by
 theorem mem_P (A : Set ℕ) (k : ℕ) (p : ℕ × ℕ) :
     p ∈ P A k ↔ p.1 + p.2 = k ∧ p.1 ∈ A ∧ p.2 ∈ A := by
   unfold P
-  rw [Finset.mem_filter, mem_antidiagonal]
+  rw [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal]
 
 theorem P_card (A : Set ℕ) (g : ℕ) (hg : ∀ n, sumRep A n ≤ g) (k : ℕ) : (P A k).card ≤ g := by
   have h := hg k
@@ -93,16 +93,16 @@ theorem count (A : Set ℕ) (g m : ℕ) (hm : 0 < m) (hg : ∀ n, sumRep A n ≤
       have e1 : a % m + b % m = n % m + m := by omega
       have e2 : a / m + b / m = n / m - 1 := by rw [hdiv, Nat.add_sub_cancel]
       refine Finset.mem_union_right _ (Finset.mem_product.mpr ⟨?_, ?_⟩)
-      · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e1, hA.1, hB.1⟩
-      · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e2, hA.2, hB.2⟩
+      · exact (mem_P _ _ _).mpr ⟨e1, hA.1, hB.1⟩
+      · exact (mem_P _ _ _).mpr ⟨e2, hA.2, hB.2⟩
     · rw [if_neg hcar] at hdiv
       have h2 : (a % m + b % m) % m = a % m + b % m := Nat.mod_eq_of_lt (by omega)
       rw [h2] at hmod
       have e1 : a % m + b % m = n % m := hmod.symm
       have e2 : a / m + b / m = n / m := by rw [hdiv, Nat.add_zero]
       refine Finset.mem_union_left _ (Finset.mem_product.mpr ⟨?_, ?_⟩)
-      · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e1, hA.1, hB.1⟩
-      · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e2, hA.2, hB.2⟩
+      · exact (mem_P _ _ _).mpr ⟨e1, hA.1, hB.1⟩
+      · exact (mem_P _ _ _).mpr ⟨e2, hA.2, hB.2⟩
   have hP := P_card A g hg
   have hcard : (P {x : ℕ | x % m ∈ A ∧ x / m ∈ A} n).card ≤ 2 * g ^ 2 := by
     calc (P {x : ℕ | x % m ∈ A ∧ x / m ∈ A} n).card
