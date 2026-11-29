@@ -207,8 +207,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a063869.main := by
   have hpos : 0 < 3 ^ n := pow_pos (by norm_num) n
   have hx : x ≠ 0 := by
     rintro rfl
-    rw [map_zero] at h
-    omega
+    first
+      | (rw [ArithmeticFunction.map_zero] at h; omega)
+      | (simp at h; done)
+      | (simp at h; omega)
   have key : ∀ p : ℕ, p.Prime → p ∣ x → p = 2 ∧ ¬ 4 ∣ x :=
     fun p hp hpx => P x n p hx hp hpx h
   obtain ⟨e, m, hm, hxe⟩ := Nat.exists_eq_pow_mul_and_not_dvd hx 2 (by norm_num)
