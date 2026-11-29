@@ -71,7 +71,8 @@ theorem count (A : Set ℕ) (g m : ℕ) (hm : 0 < m) (hg : ∀ n, sumRep A n ≤
     intro x hx
     obtain ⟨⟨a, b⟩, hp, rfl⟩ := Finset.mem_image.mp hx
     unfold P at hp
-    have hp' := Finset.mem_filter.mp hp
+    rw [Finset.mem_filter] at hp
+    have hp' : (a, b) ∈ antidiagonal n ∧ ((a % m ∈ A ∧ a / m ∈ A) ∧ (b % m ∈ A ∧ b / m ∈ A)) := hp
     have hab : a + b = n := mem_antidiagonal.mp hp'.1
     have hA : a % m ∈ A ∧ a / m ∈ A := hp'.2.1
     have hB : b % m ∈ A ∧ b / m ∈ A := hp'.2.2
@@ -87,15 +88,15 @@ theorem count (A : Set ℕ) (g m : ℕ) (hm : 0 < m) (hg : ∀ n, sumRep A n ≤
         exact Nat.mod_eq_of_lt (by omega)
       rw [h2] at hmod
       have e1 : a % m + b % m = n % m + m := by omega
-      have e2 : a / m + b / m = n / m - 1 := by omega
+      have e2 : a / m + b / m = n / m - 1 := by rw [hdiv, Nat.add_sub_cancel]
       refine Finset.mem_union_right _ (Finset.mem_product.mpr ⟨?_, ?_⟩)
       · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e1, hA.1, hB.1⟩
       · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e2, hA.2, hB.2⟩
     · rw [if_neg hcar] at hdiv
       have h2 : (a % m + b % m) % m = a % m + b % m := Nat.mod_eq_of_lt (by omega)
       rw [h2] at hmod
-      have e1 : a % m + b % m = n % m := by omega
-      have e2 : a / m + b / m = n / m := by omega
+      have e1 : a % m + b % m = n % m := hmod.symm
+      have e2 : a / m + b / m = n / m := by rw [hdiv, Nat.add_zero]
       refine Finset.mem_union_left _ (Finset.mem_product.mpr ⟨?_, ?_⟩)
       · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e1, hA.1, hB.1⟩
       · exact Finset.mem_filter.mpr ⟨mem_antidiagonal.mpr e2, hA.2, hB.2⟩
