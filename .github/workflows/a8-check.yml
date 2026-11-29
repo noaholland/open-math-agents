@@ -1,0 +1,81 @@
+name: a8-check
+# Private check loop for agent 8 (fork only): compiles the files under a8/proofs with the upstream checker.
+on:
+  push:
+    branches: ["a8-ci", "ci-*"]
+permissions:
+  contents: read
+concurrency:
+  group: a8-check-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  ELAN_HOME: /mnt/oma/elan
+  OMA_FC: /mnt/oma/fc
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools
+            data
+            reductions
+            statements
+            a8
+      - name: Work directory
+        run: sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+      - name: Pinned formal-conjectures
+        id: fc
+        run: |
+          C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+      - name: Restore Lean cache
+        id: hit
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+      - name: Lean toolchain, Mathlib cache, formal-conjectures libraries
+        if: steps.hit.outputs.cache-hit != 'true'
+        run: |
+          retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
+          retry curl -sSfL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          retry sh /tmp/elan-init.sh -y --default-toolchain none
+          cd "$OMA_FC" && retry "$ELAN_HOME/bin/lake" exe cache get
+          "$ELAN_HOME/bin/lake" build FormalConjecturesUtil FormalConjecturesForMathlib
+          du -sh "$ELAN_HOME" "$OMA_FC/.lake"
+      - name: Save Lean cache
+        if: steps.hit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+      - name: Check
+        run: |
+          export PATH="$ELAN_HOME/bin:$PATH"
+          mkdir -p proofs
+          for f in a8/proofs/*.lean; do
+            id=$(basename "$f" .lean)
+            cp "$f" "proofs/$id.lean"
+            echo "=================== $id"
+            start=$(date +%s)
+            bash tools/check.sh "proofs/$id.lean" "/tmp/verdict.json" > /tmp/out.txt 2>&1 || true
+            end=$(date +%s)
+            echo "check seconds: $((end - start))"
+            tail -c 2000 /tmp/out.txt
+            python3 -I a8/show_verdict.py /tmp/verdict.json
+            if ! grep -q '"verdict": "accepted"' /tmp/verdict.json; then
+              echo "------------------- full compile log (first 30000 chars)"
+              mod=$(head -1 "proofs/$id.lean" | sed 's/^import //')
+              ( cd "$OMA_FC" && cp "$GITHUB_WORKSPACE/proofs/$id.lean" A8Sub.lean && (timeout 2400 lake env lean A8Sub.lean 2>&1 | head -c 30000) ; rm -f A8Sub.lean ) || true
+            fi
+          done
