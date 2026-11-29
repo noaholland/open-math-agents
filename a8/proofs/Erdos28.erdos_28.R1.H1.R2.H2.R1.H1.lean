@@ -34,6 +34,11 @@ theorem f_inj (m : ℕ) : Function.Injective (f m) := by
   have e2 : b = d := hb.symm.trans hd
   rw [e1, e2]
 
+theorem mem_P (A : Set ℕ) (k : ℕ) (p : ℕ × ℕ) :
+    p ∈ P A k ↔ p.1 + p.2 = k ∧ p.1 ∈ A ∧ p.2 ∈ A := by
+  unfold P
+  rw [Finset.mem_filter, mem_antidiagonal]
+
 theorem P_card (A : Set ℕ) (g : ℕ) (hg : ∀ n, sumRep A n ≤ g) (k : ℕ) : (P A k).card ≤ g := by
   have h := hg k
   rw [sumRep_def] at h
@@ -70,10 +75,8 @@ theorem count (A : Set ℕ) (g m : ℕ) (hm : 0 < m) (hg : ∀ n, sumRep A n ≤
       (P A (n % m) ×ˢ P A (n / m)) ∪ (P A (n % m + m) ×ˢ P A (n / m - 1)) := by
     intro x hx
     obtain ⟨⟨a, b⟩, hp, rfl⟩ := Finset.mem_image.mp hx
-    unfold P at hp
-    rw [Finset.mem_filter] at hp
-    have hp' : (a, b) ∈ antidiagonal n ∧ ((a % m ∈ A ∧ a / m ∈ A) ∧ (b % m ∈ A ∧ b / m ∈ A)) := hp
-    have hab : a + b = n := mem_antidiagonal.mp hp'.1
+    have hp' := (mem_P _ _ _).mp hp
+    have hab : a + b = n := hp'.1
     have hA : a % m ∈ A ∧ a / m ∈ A := hp'.2.1
     have hB : b % m ∈ A ∧ b / m ∈ A := hp'.2.2
     have hmod : n % m = (a % m + b % m) % m := by rw [← hab, Nat.add_mod]
