@@ -1903,13 +1903,6 @@ theorem b_shift (n : ℕ) (hn : 3 ≤ n) : b (n + 12) = b n + 2 * dv (n - 3) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 6)]
   ring
 
-/-- b on the residue class of 3 + j mod 6. -/
-theorem b_res (k j : ℕ) (hj : j < 6) : b (6 * k + (3 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (6 * k + (3 + j) < 3) by omega),
-    show 6 * k + (3 + j) - 3 = j + 6 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 6), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The growth of S over one period at each residue mod 6. -/
 def GsT : List ℤ := [60, 54, 54, 60, 54, 54]
 
@@ -2118,40 +2111,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 6) = a(n) + dv (n - 3) for n ≥ 3. -/
-theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 6) = a n + dv (n - 3) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-- The steps and the values on one period, by the kernel. -/
-theorem closed_vals : dv 0 = 30 ∧ tblV 0 = 14 ∧ dv 1 = 27 ∧ tblV 1 = 18 ∧ dv 2 = 27 ∧ tblV 2 = 23 ∧ dv 3 = 30 ∧ tblV 3 = 29 ∧ dv 4 = 27 ∧ tblV 4 = 32 ∧ dv 5 = 27 ∧ tblV 5 = 37 := by
-  decide +kernel
-
-/-- The closed form per residue of n mod 6, for n ≥ 3. -/
-theorem a_closed (k : ℕ) :
-    a (6 * k + 3) = 30 * k + 14 ∧
-    a (6 * k + 4) = 27 * k + 18 ∧
-    a (6 * k + 5) = 27 * k + 23 ∧
-    a (6 * k + 6) = 30 * k + 29 ∧
-    a (6 * k + 7) = 27 * k + 32 ∧
-    a (6 * k + 8) = 27 * k + 37 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11⟩ := closed_vals
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 6 * k + 3 = 6 * k + (3 + 0) from rfl, b_res k 0 (by norm_num), c0, c1]
-  · rw [show 6 * k + 4 = 6 * k + (3 + 1) from rfl, b_res k 1 (by norm_num), c2, c3]
-  · rw [show 6 * k + 5 = 6 * k + (3 + 2) from rfl, b_res k 2 (by norm_num), c4, c5]
-  · rw [show 6 * k + 6 = 6 * k + (3 + 3) from rfl, b_res k 3 (by norm_num), c6, c7]
-  · rw [show 6 * k + 7 = 6 * k + (3 + 4) from rfl, b_res k 4 (by norm_num), c8, c9]
-  · rw [show 6 * k + 8 = 6 * k + (3 + 5) from rfl, b_res k 5 (by norm_num), c10, c11]
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 9, 14, 18, 23, 29, 32, 37, 44, 45, 50, 59, 59, 64, 74, 72, 77, 89, 86, 91, 104, 99, 104, 119, 113, 118, 134, 126, 131, 149, 140, 145, 164, 153, 158, 179, 167, 172, 194, 180, 185, 209, 194, 199, 224, 207, 212, 239, 221] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
-/-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 6 → (dv (t + 8) : ℤ) = (dv (t + 7) : ℤ) - (dv (t + 6) : ℤ) + 2 * (dv (t + 5) : ℤ) - 2 * (dv (t + 4) : ℤ) + 2 * (dv (t + 3) : ℤ) - (dv (t + 2) : ℤ) + (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
 
@@ -2229,75 +2188,8 @@ theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + 2 
   simp only [a_eq_b]
   exact b_recur q
 
-/-- The coefficients of the g.f. below 11, by the kernel. -/
-theorem gf_base : ∀ n : ℕ, n < 11 → 1 * (b n : ℤ) - 1 * (if 1 ≤ n then (b (n - 1) : ℤ) else 0) + 1 * (if 2 ≤ n then (b (n - 2) : ℤ) else 0) - 2 * (if 3 ≤ n then (b (n - 3) : ℤ) else 0) + 2 * (if 4 ≤ n then (b (n - 4) : ℤ) else 0) - 2 * (if 5 ≤ n then (b (n - 5) : ℤ) else 0) + 1 * (if 6 ≤ n then (b (n - 6) : ℤ) else 0) - 1 * (if 7 ≤ n then (b (n - 7) : ℤ) else 0) + 1 * (if 8 ≤ n then (b (n - 8) : ℤ) else 0) = (if n = 0 then (1 : ℤ) else 0) + (if n = 1 then (1 : ℤ) else 0) * 3 + (if n = 2 then (1 : ℤ) else 0) * 6 + (if n = 3 then (1 : ℤ) else 0) * 7 + (if n = 4 then (1 : ℤ) else 0) * 7 + (if n = 5 then (1 : ℤ) else 0) * 7 + (if n = 6 then (1 : ℤ) else 0) * 7 + (if n = 7 then (1 : ℤ) else 0) * 3 + (if n = 8 then (1 : ℤ) else 0) * 2 - (if n = 10 then (1 : ℤ) else 0) * 1 := by
-  decide +kernel
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 - X + 1) * (X ^ 2 + X + 1) ^ 2) =
-      -X ^ 10 + 2 * X ^ 8 + 3 * X ^ 7 + 7 * X ^ 6 + 7 * X ^ 5 + 7 * X ^ 4 + 7 * X ^ 3 + 6 * X ^ 2 + 3 * X + 1 := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  have e1 : A * ((X - 1) ^ 2 * (X ^ 2 - X + 1) * (X ^ 2 + X + 1) ^ 2) = C 1 * A - C 1 * (A * X ^ 1) + C 1 * (A * X ^ 2) - C 2 * (A * X ^ 3) + C 2 * (A * X ^ 4) - C 2 * (A * X ^ 5) + C 1 * (A * X ^ 6) - C 1 * (A * X ^ 7) + C 1 * (A * X ^ 8) := by
-    simp only [map_ofNat, map_one]
-    ring
-  have e2 : (-X ^ 10 + 2 * X ^ 8 + 3 * X ^ 7 + 7 * X ^ 6 + 7 * X ^ 5 + 7 * X ^ 4 + 7 * X ^ 3 + 6 * X ^ 2 + 3 * X + 1 : ℚ⟦X⟧) = C 1 + X ^ 1 * C 3 + X ^ 2 * C 6 + X ^ 3 * C 7 + X ^ 4 * C 7 + X ^ 5 * C 7 + X ^ 6 * C 7 + X ^ 7 * C 3 + X ^ 8 * C 2 - X ^ 10 * C 1 := by
-    simp only [map_ofNat, map_one]
-    ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow',
-    coeff_C, hc]
-  rcases Nat.lt_or_ge n 11 with hn | hn
-  · have h := congrArg (fun z : ℤ => (z : ℚ)) (gf_base n hn)
-    push_cast at h
-    linarith
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-    have h : (b (q + 11) : ℤ) = b (q + 10) - b (q + 9) + 2 * b (q + 8) - 2 * b (q + 7) + 2 * b (q + 6) - b (q + 5) + b (q + 4) - b (q + 3) := b_recur (q + 0)
-    have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-    push_cast at hq
-    simp only [show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega, show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega, show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega, show q + 11 - 7 = q + 4 by omega, show q + 11 - 8 = q + 3 by omega, show 1 ≤ q + 11 by omega, show 2 ≤ q + 11 by omega, show 3 ≤ q + 11 by omega, show 4 ≤ q + 11 by omega, show 5 ≤ q + 11 by omega, show 6 ≤ q + 11 by omega, show 7 ≤ q + 11 by omega, show 8 ≤ q + 11 by omega, show ¬ q + 11 = 0 by omega, show ¬ q + 11 = 1 by omega, show ¬ q + 11 = 2 by omega, show ¬ q + 11 = 3 by omega, show ¬ q + 11 = 4 by omega, show ¬ q + 11 = 5 by omega, show ¬ q + 11 = 6 by omega, show ¬ q + 11 = 7 by omega, show ¬ q + 11 = 8 by omega, show ¬ q + 11 = 10 by omega, if_true, if_false]
-    linear_combination (1) * hq
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 - X + 1) * (X ^ 2 + X + 1) ^ 2) =
-      -X ^ 10 + 2 * X ^ 8 + 3 * X ^ 7 + 7 * X ^ 6 + 7 * X ^ 5 + 7 * X ^ 4 + 7 * X ^ 3 + 6 * X ^ 2 + 3 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - a (n - 6) + a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 9, 14, 18, 23, 29, 32, 37, 44, 45, 50, 59, 59, 64, 74, 72, 77, 89, 86, 91, 104, 99, 104, 119, 113, 118, 134, 126, 131, 149, 140, 145, 164, 153, 158, 179, 167, 172, 194, 180, 185, 209, 194, 199, 224, 207, 212, 239, 221] := Count.controls
-
-/-- The step a(n + 6) = a(n) + Count.dv (n - 3) for n ≥ 3. -/
-theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 6) = a n + Count.dv (n - 3) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 6, for n ≥ 3. -/
-theorem a_closed (k : ℕ) :
-    a (6 * k + 3) = 30 * k + 14 ∧
-    a (6 * k + 4) = 27 * k + 18 ∧
-    a (6 * k + 5) = 27 * k + 23 ∧
-    a (6 * k + 6) = 30 * k + 29 ∧
-    a (6 * k + 7) = 27 * k + 32 ∧
-    a (6 * k + 8) = 27 * k + 37 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 - X + 1) * (X ^ 2 + X + 1) ^ 2) =
-      -X ^ 10 + 2 * X ^ 8 + 3 * X ^ 7 + 7 * X ^ 6 + 7 * X ^ 5 + 7 * X ^ 4 + 7 * X ^ 3 + 6 * X ^ 2 + 3 * X + 1 ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - a (n - 6) + a (n - 7) - a (n - 8) :=
-  ⟨gf, recur⟩
-
 end OMA.S_oeis_a313059
 
-theorem OMA.root : type_of% @OMA.S_oeis_a313059.main :=
-  OMA.S_oeis_a313059.conjecture
-
-/-- Step H2: the corresponding conjunct of the proved root statement. -/
-theorem OMA.solution : OMA.R_oeis_a313059_R1.H2 := OMA.root.2
+theorem OMA.solution : OMA.R_oeis_a313059_R1.H2 :=
+  OMA.S_oeis_a313059.Count.recur
